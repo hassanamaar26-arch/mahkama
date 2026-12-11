@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5A33A3"/>
+      <stop offset=".55" stop-color="#341A6B"/>
+      <stop offset="1" stop-color="#150A30"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F9E2A2"/>
+      <stop offset=".5" stop-color="#E2B857"/>
+      <stop offset="1" stop-color="#B07F22"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".4" r=".55">
+      <stop offset="0" stop-color="#E2B857" stop-opacity=".30"/>
+      <stop offset="1" stop-color="#E2B857" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g id="bgl">
+    <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+    <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+  </g>
+  <g id="mark">
+    <g transform="rotate(38 232 300)">
+      <rect x="218" y="96" width="28" height="190" rx="12" fill="url(#gold)"/>
+      <rect x="154" y="264" width="156" height="72" rx="20" fill="url(#gold)"/>
+      <rect x="142" y="254" width="26" height="92" rx="10" fill="#F9E2A2"/>
+      <rect x="296" y="254" width="26" height="92" rx="10" fill="#F9E2A2"/>
+    </g>
+    <rect x="128" y="388" width="200" height="36" rx="12" fill="url(#gold)"/>
+    <rect x="150" y="362" width="156" height="30" rx="10" fill="#F9E2A2"/>
+    <path d="M344 330 l30 -14 M352 362 l34 2 M340 296 l22 -26" stroke="#F9E2A2" stroke-width="9" stroke-linecap="round" opacity=".85"/>
+  </g>
+</svg>

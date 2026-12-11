@@ -1,0 +1,105 @@
+name: Build web + APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build app data from lessons and questions
+        run: |
+          pip install markdown
+          python tools/build_data.py
+          sed -i "s/mahkama-[0-9a-z_]*'/mahkama-${GITHUB_RUN_NUMBER}'/" www/sw.js
+
+      - name: Upload web for Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+
+      - name: Copy web into Android assets
+        run: |
+          mkdir -p android/app/src/main/assets
+          rm -rf android/app/src/main/assets/www
+          cp -r www android/app/src/main/assets/www
+          rm -f android/app/src/main/assets/www/sw.js
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      - name: Prepare signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          else
+            echo "No KEYSTORE_B64 secret: the APK is signed with a debug key."
+          fi
+
+      - name: Build APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          gradle -p android assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+          cp android/app/build/outputs/apk/release/app-release.apk mahkama.apk
+
+      - name: Report build failure as an issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          touch build.log
+          { echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"; echo; echo '```'; grep -E "FAILURE|error:|Error|What went wrong|wrong:" -A6 build.log | head -80; echo; tail -60 build.log; echo '```'; } > report.md
+          gh issue create --title "Build failed (run ${GITHUB_RUN_NUMBER})" --body-file report.md
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: المحكمة الافتراضية 1.0.${{ github.run_number }}
+          body: |
+            تطبيق «المحكمة الافتراضية» — إعداد: محمد الزمو
+            22 درساً بقصص واقعية، مع اختبارات وبطاقات مراجعة
+          files: mahkama.apk
+          make_latest: true
+
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
